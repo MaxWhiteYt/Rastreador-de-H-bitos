@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Habit Tracker</title>
+  <!-- Vue 3 y Vue Router -->
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <script src="https://unpkg.com/vue-router@4"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Poppins', sans-serif;
+      background: linear-gradient(135deg, #6e40c9, #1e1e2e);
+      color: #e0e0e0;
+    }
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 2fr;
+      gap: 20px;
+      max-width: 1000px;
+      margin: auto;
+      padding: 20px;
+    }
+    header {
+      background: linear-gradient(90deg, #7c3aed, #4338ca);
+      padding: 15px;
+      border-radius: 15px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.8rem;
+    }
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .card {
+      background: #1f1f2e;
+      padding: 15px;
+      border-radius: 12px;
+      transition: transform 0.2s;
+    }
+    .card:hover {
+      transform: scale(1.02);
+      background: #2b2b3c;
+    }
+    input {
+      padding: 8px;
+      border-radius: 8px;
+      border: none;
+      flex: 1;
+    }
+    button {
+      background: #8b5cf6;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 8px;
+      margin-left: 10px;
+      cursor: pointer;
+      font-weight: bold;
+      transition: 0.3s;
+    }
+    button:hover {
+      background: #a78bfa;
+    }
+    .habits {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+      gap: 15px;
+    }
+    .habit-item {
+      background: #2b2b3c;
+      padding: 15px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+      font-weight: bold;
+      transition: 0.2s;
+    }
+    .habit-item:hover {
+      background: #4338ca;
+    }
+    .detail {
+      max-width: 500px;
+      margin: 40px auto;
+      background: #1f1f2e;
+      padding: 20px;
+      border-radius: 15px;
+      text-align: center;
+    }
+    a {
+      color: #c084fc;
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    @media(max-width: 768px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+<div id="app">
+  <router-view></router-view>
+</div>
+
+<script>
+const Header = {
+  props: ["totalHabits"],
+  template: `
+    <header>
+      <h1>Rastreador de Hábitos</h1>
+      <p>Total hábitos: {{ totalHabits }}</p>
+    </header>
+  `
+}
+
+const HabitForm = {
+  data() {
+    return { newHabit: "" }
+  },
+  methods: {
+    addHabit() {
+      if (this.newHabit.trim()) {
+        this.$emit("add-habit", this.newHabit)
+        this.newHabit = ""
+      }
+    }
+  },
+  template: `
+    <div class="card">
+      <h3>Agregar hábito</h3>
+      <form @submit.prevent="addHabit" style="display:flex;gap:8px;">
+        <input v-model="newHabit" placeholder=""/>
+        <button>➕</button>
+      </form>
+    </div>
+  `
+}
+
+const HabitList = {
+  props: ["habits"],
+  template: `
+    <div class="habits">
+      <div v-for="(habit, index) in habits" :key="index" 
+           class="habit-item"
+           @click="$router.push('/habit/' + index)">
+        {{ habit }}
+      </div>
+    </div>
+  `
+}
+
+const HabitDetail = {
+  data() {
+    return { habit: "" }
+  },
+  created() {
+    const id = this.$route.params.id
+    const saved = JSON.parse(localStorage.getItem("habits")) || []
+    this.habit = saved[id] || "Hábito no encontrado"
+  },
+  template: `
+    <div class="detail">
+      <h2>Detalle del hábito</h2>
+      <p style="font-size:1.2rem;">📝 {{ habit }}</p>
+      <router-link to="/">⬅ Volver</router-link>
+    </div>
+  `
+}
+
+const Home = {
+  components: { Header, HabitForm, HabitList },
+  data() {
+    return { habits: [] }
+  },
+  methods: {
+    addHabit(habit) {
+      this.habits.push(habit)
+      localStorage.setItem("habits", JSON.stringify(this.habits))
+    }
+  },
+  mounted() {
+    const saved = localStorage.getItem("habits")
+    if (saved) this.habits = JSON.parse(saved)
+  },
+  template: `
+    <div class="container">
+      <div class="sidebar">
+        <Header :totalHabits="habits.length"/>
+        <HabitForm @add-habit="addHabit"/>
+      </div>
+      <HabitList :habits="habits"/>
+    </div>
+  `
+}
+
+const routes = [
+  { path: "/", component: Home },
+  { path: "/habit/:id", component: HabitDetail }
+]
+
+const router = VueRouter.createRouter({
+  history: VueRouter.createWebHashHistory(),
+  routes
+})
+
+const app = Vue.createApp({})
+app.use(router)
+app.mount("#app")
+</script>
+</body>
+</html>
